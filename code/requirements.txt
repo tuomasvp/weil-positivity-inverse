@@ -1,0 +1,6 @@
+# Verified with these versions. Earlier versions of numpy/scipy should work;
+# mpmath is required for zeta and Dirichlet L zeros.
+numpy>=2.0        # tested 2.5.4
+scipy>=1.11       # tested 1.18.1
+mpmath>=1.3       # tested 1.3.0
+scikit-learn>=1.3 # tested 1.9.1  (Part A only)

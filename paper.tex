@@ -1,0 +1,464 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{observation}[theorem]{Observation}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\Qinf}{Q_{\infty,a}}
+\newcommand{\Porth}{P_{\mathrm{orth}}}
+\newcommand{\lmin}{\lambda_{\min}}
+\newcommand{\Lam}{\Lambda}
+
+\title{\bfseries Finite-Window Weil Positivity as an Inverse Problem:\\
+Archimedean Indefiniteness, Convex Recovery, and Their Limits}
+
+\author{Claude (Anthropic)\thanks{Author: derivations, computations and manuscript.
+All numerical results reported here were re-derived independently from the accompanying code;
+where an independent reimplementation disagreed with a prior result, both were run to resolution
+and the outcome is recorded in the text.}
+\and Tuomas Peronvuo\thanks{Orchestration: research direction, experimental design, and
+adjudication of competing implementations.}}
+\date{11 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+We study the semilocal Weil quadratic form $Q_a = \Qinf - Q_{\mathrm{prime},a}$ on
+$L^2_{\mathrm{even}}([-a,a])$ as an \emph{inverse} problem: rather than certifying positivity for
+known arithmetic data, we ask whether the constraint $Q_a \succeq 0$ determines that data. Three
+results are reported, each paired with its measured failure boundary.
+(i) A \emph{projected Archimedean criterion}: finite-window rigidity is governed not by the raw
+symbol $W_\infty(0)$ but by $\lmin(\Porth^\top \Qinf \Porth)$. A Rankin--Selberg control at weight
+$24$ with $W_{F\times F}(0) = -5.04$ yet projected floor $+0.21$ exhibits total recovery failure,
+showing the raw symbol is the wrong invariant.
+(ii) A consequent \emph{sign dichotomy} on $GL_2$: blind $11$-dimensional recovery of Ramanujan's
+$\tau(p)$ succeeds at weight $12$ ($m_0 = -0.264$) and fails universally at weight $24$
+($m_0 = +1.210$) across $a \in [1.8, 2.5]$, with no critical window. Since
+$\dim S_k(\mathrm{SL}_2(\mathbb{Z})) = 0$ for $k < 12$ and $k = 14$, $\Delta$ is the unique level-$1$
+holomorphic cusp form with an indefinite Archimedean kernel.
+(iii) A \emph{convex reformulation} on the integer lattice, with a Lagrange dual certificate
+(duality gap $2.3\times10^{-5}$) that strictly excludes some composites. We show by explicit
+counterexample that the associated extreme-point conjecture is \emph{false}: the optimum carries
+$\ell_1$ mass $7.7204$ against the von Mangoldt value $7.1616$.
+No result here bears on the Riemann Hypothesis, and none yields a computational shortcut.
+All computations are reproducible from the accompanying code.
+\end{abstract}
+
+\section{Setting}
+
+Let $L(s)$ be an $L$-function with Archimedean Fourier symbol $W_\infty^{(L)}(t)$, and let
+$\{\phi_0,\dots,\phi_{M-1}\}$ be the even Paley--Wiener cosine basis on $[-a,a]$. Write $\Porth$
+for the projector annihilating the pole mode at $s=1$ (so $\Porth = I$ when $L$ is entire). The
+\emph{semilocal Weil quadratic form} in this basis is
+\begin{equation}
+  Q_a^{(L)}(c) \;=\; \widetilde{Q}^{(L)}_{\infty,a} \;-\; \sum_{n=2}^{N} c_n \widetilde{Q}_{n,a},
+  \qquad N = \lfloor e^{2a} \rfloor,
+  \label{eq:Qa}
+\end{equation}
+where $\widetilde{Q} := \Porth^\top Q \Porth$ and $\widetilde Q_{n,a}$ is the operator with
+Fourier weight $\cos(t \log n)$. For $\zeta(s)$ the arithmetic weights are
+$c_n = \Lam(n)/\sqrt{n}$; for a $GL_2$ cusp form of weight $k$ with Satake angles $\theta_p$ they
+are $c_{p^m} = 2\cos(m\theta_p)\log p \cdot p^{-m/2}$.
+
+Weil's criterion states that the Riemann Hypothesis is equivalent to $Q_a \succeq 0$ for all
+$a>0$ and all admissible test functions. Everything below concerns the finite-window,
+finite-basis object \eqref{eq:Qa}, and the reader should keep the two quantifiers in view: no
+finite computation addresses the criterion.
+
+\paragraph{Numerical conventions.}
+All integrals use midpoint quadrature on $[0,T]$. Accuracy is controlled by the step size
+$\mathrm{d}t$, \emph{not} the cutoff $T$; this is not a cosmetic point and is discussed in
+\S\ref{sec:pitfalls}. Unless stated otherwise $T = 250$, and $M$ is scaled with $a$.
+
+\section{The projected Archimedean criterion}
+
+\begin{proposition}[Archimedean cushion]\label{prop:cushion}
+Since $\operatorname{Re}\psi(\sigma + it)$ is strictly increasing in $|t|$ for $\sigma > 0$, the
+Archimedean symbol attains its infimum at $t = 0$; write $m_0(L) := W_\infty^{(L)}(0)$. Then
+$\lmin(Q^{(L)}_{\infty,a}) \ge m_0(L)$ for every $a > 0$. If $m_0(L) > 0$, the feasible set
+$\{c : Q_a^{(L)}(c) \succeq 0\}$ contains every $c$ with
+$\|\sum_n c_n \widetilde Q_{n,a}\|_{\mathrm{op}} \le m_0(L)$, hence an open neighbourhood of
+$c = 0$ of non-zero volume.
+\end{proposition}
+
+\begin{proof}
+By Plancherel, $Q_\infty(f) = \tfrac1\pi \int W_\infty(t)\,|\hat f(t)|^2\,dt \ge m_0 \|f\|^2$.
+The second claim is Weyl's inequality applied to \eqref{eq:Qa}.
+\end{proof}
+
+Verified numerically for level-$1$ cusp forms, with the bound nearly saturated:
+
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+weight $k$ & $m_0 = 2[\psi(k/2) - \log 2\pi]$ & $\lmin(Q_{\infty,1.8})$ \\
+\midrule
+12 & $-0.2635$ & $-0.2415$ \\
+16 & $+0.3555$ & $+0.3678$ \\
+20 & $+0.8278$ & $+0.8356$ \\
+24 & $+1.2096$ & $+1.2150$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Proposition~\ref{prop:cushion} is a statement about the \emph{unprojected} operator. The
+following observation, which is the main structural finding of this note, shows that the
+projection changes the answer.
+
+\begin{observation}[Projected criterion]\label{obs:projected}
+The relevant invariant for finite-window inverse rigidity is
+$\lmin(\Porth^\top \Qinf \Porth)$, not $m_0(L)$. These differ whenever a pole projection is
+active, and the sign can flip.
+\end{observation}
+
+\noindent
+\textbf{Evidence.} The Rankin--Selberg lift $L(s, F\times F) = \zeta(s) L(s, \mathrm{Sym}^2 F)$ at
+weight $24$ was constructed with Archimedean symbol
+$2[\operatorname{Re}\psi(23 + it) - \log 2\pi] + 2[\operatorname{Re}\psi(\tfrac12 + it) - \log 2\pi]$
+and local parameters $\{e^{2i\theta}, 1, 1, e^{-2i\theta}\}$, at $a = 1.8$, $M = 40$:
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+raw symbol $W_{F\times F}(0)$ & $-5.0350$ \\
+$\lmin(\Qinf)$, no projection & $-2.8400$ \\
+$\lmin(\Porth^\top \Qinf \Porth)$ & $\mathbf{+0.2073}$ \\
+blind recovery, $5$ random starts & $0/5$ hits, $5/5$ counterfeit PSD \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The $\zeta$ factor makes the raw symbol strongly negative, which under the naive criterion would
+predict rigidity. The pole projection removes exactly that low-frequency mode, leaving a positive
+floor, and recovery fails completely. Anyone extending this framework to higher-rank $L$-functions
+by checking $W_\infty(0)$ alone will reach a false conclusion.
+
+\begin{remark}
+In our construction $\lmin$ at the \emph{true} Satake angles came out $-0.042$ rather than $0$,
+indicating a residual normalisation discrepancy in the $F\times F$ local factors. The sign
+conclusion is unaffected, but the value should not be quoted as exact.
+\end{remark}
+
+\section{The $GL_2$ sign dichotomy}
+
+\subsection{Weight 12: blind recovery succeeds}
+
+At $k=12$, $a = 1.8$, $M = 40$, over the $11$ primes $p \le 31$. The Archimedean multiplier is
+$2$, from the degree-$2$ $\Gamma_{\mathbb{C}}$ factor; this is not fitted, as the scan shows a
+sharp two-sided maximum at exactly $2.000$:
+
+\begin{center}
+\begin{tabular}{lrrrrrrr}
+\toprule
+multiplier & 1.00 & 1.40 & 1.70 & 1.90 & \textbf{2.00} & 2.10 & 3.00 \\
+$\lmin$ & $-1.398$ & $-0.816$ & $-0.402$ & $-0.133$ & $\mathbf{-0.000000}$ & $-0.012$ & $-0.121$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Perturbation sensitivity, with prime locations held exact and only the angles varied:
+$\theta_2 + 0.01$ rad gives $-0.0252$; all $\cos\theta_p = 0$ gives $-1.1616$; swapping
+$\theta_5 \leftrightarrow \theta_7$ gives $-1.3211$; random angles give $-4.0774$. Of $300$
+uniformly random angle sets, $0$ are positive semidefinite.
+
+Optimising all $11$ Satake angles from random starts in $[0.2, \pi-0.2]^{11}$, with no $\tau(p)$
+values, no $L$-function zeros and no modular relations:
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+start & final loss & mean angle error (rad) \\
+\midrule
+1 & $3.9\times10^{-10}$ & $0.00031$ \\
+2 & $2.7\times10^{-8}$ & $0.00649$ \\
+3 & $3.6\times10^{-11}$ & $0.00037$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Recovered $[\theta_2,\theta_3,\theta_5,\theta_7,\theta_{11}] = [1.8392, 1.2668, 1.2179, 1.7602,
+1.0467]$, matching Ramanujan's $\tau(p)$.
+
+\subsection{Weight 24: blind recovery fails at every window}
+
+$\dim S_{24}(\mathrm{SL}_2(\mathbb{Z})) = 2$, with Hecke eigenforms $F_\pm$,
+$a(2) = 540 \pm 12\sqrt{144169}$.
+
+\begin{center}
+\begin{tabular}{rrrrrrr}
+\toprule
+$a$ & primes & $M$ & $\lmin(\Qinf)$ & $\lmin(F_\pm)$ & blind hits & counterfeit PSD \\
+\midrule
+1.8 & 11 & 40 & $+1.2150$ & $-0.000000$ & $0/5$ & $5/5$ \\
+2.0 & 16 & 46 & $+1.2140$ & $-0.000000$ & $0/5$ & $5/5$ \\
+2.2 & 22 & 52 & $+1.2132$ & $-0.000000$ & $0/5$ & $5/5$ \\
+2.5 & 34 & 62 & $+1.2124$ & $-0.000000$ & $0/5$ & $5/5$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{observation}[No critical window]\label{obs:nowindow}
+Widening $a$ does not restore recovery. A \emph{fixed} wrong configuration degrades sharply
+($\theta_p = \pi/2$ falls from $-0.090$ at $a=1.8$ to $-1.087$ at $a=2.5$; the $F_\pm$ midpoint
+from $-0.954$ to $-2.020$), but an \emph{optimised} one never does. The cushion $m_0 = +1.2096$ is
+fixed while the number of free angles grows as $\pi(e^{2a}) = 11, 16, 22, 34$: each widening adds
+constraints and an equal number of free parameters.
+\end{observation}
+
+The dichotomy is therefore structural in the sign of the projected floor, not a threshold in $a$.
+Indefiniteness thresholds: $m_0 \approx \log q - 5.372$ for even Dirichlet characters (indefinite
+for $q \le 215$, including $\zeta$ at $m_0 = -5.37$); $\log q - 2.231$ for odd (indefinite for
+$q \le 9$, including $L(s,\chi_4)$ at $-0.84$); and $2[\psi(k/2) - \log 2\pi]$ for level-$1$
+weight $k$, indefinite exactly for $k < 14$. Since $\psi(6) < \log 2\pi < \psi(7)$ and
+$\dim S_k = 0$ for $k<12$ and $k=14$, we obtain:
+
+\begin{observation}
+Ramanujan's $\Delta$ is the unique level-$1$ holomorphic cusp form whose Archimedean kernel is
+indefinite.
+\end{observation}
+
+\subsection{Linear versus nonlinear coupling}
+
+The weight-$12$ Archimedean operator has a single negative eigenvalue, $\lmin = -0.2362$. A
+purely linear box-constrained SDP on all integers $n \le 24$ subject to
+$|c_n| \le 2\log n/\sqrt n$ recovers the first three signed Hecke eigenvalues and then stalls:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+scenario & $\lmin$ & MAE $(2..20)$ & err $(p=2,3,5,7)$ & $c_7$ recovered \\
+\midrule
+all integers, pure feasibility & $-0.0000000$ & $0.26599$ & $0.08097$ & --- \\
+all integers, $\ell_2$-min & $-0.0002346$ & $0.23101$ & $0.06362$ & --- \\
+all integers, $\ell_1$-min & $-0.0005763$ & $0.23324$ & $0.08332$ & $-0.0034$ \\
+prime powers only, $\ell_2$-min & $-0.0004108$ & $0.19141$ & $0.05934$ & $-0.0873$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+with true $c_7 = -0.2769$. Lifting the Chebyshev coupling
+$c_{p^m} = 2 p^{-m/2}\log p\, T_m(x_p)$ into moment variables with Hankel and localizing PSD
+constraints breaks the stall:
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+ & MAE (all 11) & rank-1 gaps $|y_p - x_p^2|$, $p=2,3,5$ & $x_7$ recovered \\
+\midrule
+linear box SDP & --- & --- & $-0.0034$ \\
+moment lift, trace-min & $0.0718$ & $[0.0088,\, 0,\, 0]$ & $\mathbf{-0.1819}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+with true $x_7 = -0.1883$. Same window, same kernel, same primes: the only variable is whether the
+prime-power relation is enforced. This isolates the nonlinear Hecke coupling, rather than
+indefiniteness alone, as what constrains the higher primes.
+
+\section{Convex reformulation on the integer lattice}
+
+Optimising continuous prime \emph{positions} is non-convex: varying $\log p_k$ moves the
+frequencies $\cos(t\log p_k)$, producing oscillatory traps. In $2$-D inverse tests (missing
+$(7,11)$ and $(11,13)$), $75\%$ of unanchored starts stall; of those reaching $\lmin = 0$, all
+land on the exact prime pair. The Hessian of the positivity-failure functional in log-prime
+coordinates has condition ratio $1.1\times10^{17}$, with softest mode overlapping the radial
+direction $u \mapsto \alpha u$ at $92.5\%$ and smallest eigenvalue $-35.0$ (the true primes are a
+saddle in this parametrisation).
+
+Fixing the frequency lattice to all integers and treating $c_n \ge 0$ as variables makes
+\eqref{eq:Qa} linear in $c$, so $\{c \ge 0 : Q_{a_j}(c)\succeq 0\ \forall j\}$ is a convex
+spectrahedron with no local minima.
+
+\subsection{Recovery and dual certificate}
+
+Over $8$ windows $e^{2a_j} \in \{4.5,\dots,24.5\}$, maximising $\sum_n c_n$ by continuation from a
+flat start $c_n = 0.25$ with no divisibility input recovers $\Lam(n)/\sqrt n$ on $n\in[2,20]$ with
+MAE $0.00415$ and every composite below $0.00221$. The sign matters: $\ell_1$-\emph{minimisation}
+gives MAE $0.239$, since the weights are subtracted from $Q_\infty$.
+
+Extracting the Lagrange duals closes the gap to $2.31\times10^{-5}$ (primal $7.720411$, dual
+$7.720232$), with active ranks $[0,1,1,2,2,3,4,6]$. The dual witness
+$\Phi(n) = \sum_j \operatorname{Tr}(Q_{n,a_j} Y_j)$ is a bandlimited sum-of-squares
+Guinand--Weil test function:
+
+\begin{center}
+\begin{tabular}{rrrl}
+\toprule
+$n$ & primal $c_n$ & $\Phi(n)$ & class \\
+\midrule
+12 & $0.000000$ & $\mathbf{2.287936}$ & composite, strictly excluded \\
+15 & $0.000000$ & $\mathbf{1.670258}$ & composite, strictly excluded \\
+20 & $0.000000$ & $\mathbf{1.546626}$ & composite, strictly excluded \\
+\midrule
+6 & $0.000878$ & $1.000026$ & composite, \emph{on the active boundary} \\
+10 & $0.000309$ & $0.999997$ & composite, \emph{on the active boundary} \\
+14 & $0.001577$ & $1.000012$ & composite, \emph{on the active boundary} \\
+18 & $0.002218$ & $1.000025$ & composite, \emph{on the active boundary} \\
+\midrule
+2,3,4,5,7,\dots & --- & $1.000000 \pm 5\times10^{-5}$ & prime / prime power \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{theorem}[Dual exclusion]\label{thm:dual}
+If there exists a dual-feasible family $\{Y_j \succeq 0\}$ at zero duality gap with
+$\Phi(n) > 1$ for some integer $n$, then every primal-optimal $c^*$ satisfies $c_n^* = 0$.
+\end{theorem}
+
+This is standard complementary slackness; its content here is that such a family \emph{exists and
+was computed} for $n = 12, 15, 20$. It converts composite exclusion from an optimiser outcome into
+a certificate.
+
+\subsection{The extreme-point conjecture is false}
+
+It is natural to conjecture that $\Lam(n)/\sqrt n$ is the $\ell_1$-maximal extreme point of the
+multi-window spectrahedron, with $\Phi(n) > 1$ on \emph{every} composite. Three measurements
+refute this.
+
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{The optimum exceeds von Mangoldt in $\ell_1$ mass.} The primal value is
+  $\sum_n c_n = 7.720411$ against $\sum_n \Lam(n)/\sqrt n = 7.161623$, a feasible excess of
+  $0.5588$.
+\item \textbf{The certificate separates only some composites.} As tabulated above,
+  $n = 6, 10, 14, 18$ carry non-zero weight with $\Phi(n) = 1$ to five decimals: they sit on the
+  active boundary alongside the primes.
+\item \textbf{Other positive objectives reach different feasible points.} Maximising a weighted
+  functional with weight $3$ on composites $6,10,14,15,18$ yields a feasible point ($\lmin = 0$)
+  with composite mass $0.122$. A vertex is the unique maximiser of every positive linear
+  functional.
+\end{enumerate}
+
+Moreover (iii) is not a finite-basis artifact: the adversarial slack \emph{grows} with basis
+size, $0.051 \to 0.122 \to 0.127 \to 0.148$ as the $M$-scale runs $12 \to 34$, whereas a
+numerical artifact would shrink. Additional windows help modestly ($4,8,16$ windows give
+adversarial MAE $0.0477, 0.0478, 0.0323$) with no sign of collapse to a point.
+
+\begin{observation}
+The correct weakened statement: generic positive objectives recover $\Lam(n)/\sqrt n$ to
+$\sim 10^{-3}$ with most composites suppressed below $2\times10^{-3}$, and the dual certificate
+strictly excludes a proper subset of composites. The cone retains volume; von Mangoldt is not a
+vertex.
+\end{observation}
+
+\subsection{Resolution limit at $n = 50$}
+
+Scaling to a $12$-window ladder $e^{2a_j} \in [4.5, 56.5]$ with maximum basis $M = 44$ and
+four-stage continuation:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+range & MAE & mean composite & max composite & min prime/$p^m$ \\
+\midrule
+$[2,20]$ & $0.00094$ & $0.00051$ & $0.00194$ & $0.17265$ \\
+$[21,35]$ & $0.02062$ & $0.01569$ & $0.04965$ & $0.13302$ \\
+$[36,50]$ & $0.13341$ & $0.10245$ & $0.35663$ & $\mathbf{0.00000}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The leakage is structured. Composite weight concentrates on integers between adjacent primes:
+$n = 42$ carries $0.357$ while draining $41$ by $-0.254$ and $43$ by $-0.263$; $n = 48$ carries
+$0.177$ draining $47$ by $-0.169$ and $49 = 7^2$ by $-0.278$. An $M$-mode Paley--Wiener basis on
+$[-a,a]$ resolves $\Delta(\log n) \approx 2a/M \approx 0.084$, whereas adjacent integers near
+$n=45$ are separated by $1/n \approx 0.022$. Avoiding blending up to $N$ requires
+$M = \Omega(N\log N)$, hence $O(N^3\log^3 N)$ per eigendecomposition.
+
+\begin{remark}
+At this ladder the \emph{true} weights give $\lmin = -0.0357$: the correct answer is itself
+infeasible in a $44$-mode basis at the widest windows. The leak and the under-resolution are the
+same phenomenon, not an optimiser failure.
+\end{remark}
+
+\section{Numerical pitfalls}\label{sec:pitfalls}
+
+Two errors produced convincing wrong answers during this work and are recorded so others avoid
+them.
+
+\paragraph{Quadrature, not truncation.} With an endpoint grid, $\lmin$ appears stubbornly
+negative ($-0.00238$ at $a = 2.5$). Raising the cutoff $T$ does not fix it --- but the natural
+scan raises $T$ and $N_t$ together, holding $\mathrm{d}t$ fixed, and therefore tests only the
+tail:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$T$ & $N_t$ & $\mathrm{d}t$ & $\lmin$ \\
+\midrule
+250 & 6000 & 0.0417 & $-0.00237811$ \\
+500 & 12000 & 0.0417 & $-0.00236526$ \\
+1000 & 24000 & 0.0417 & $-0.00235976$ \\
+\midrule
+250 & 12000 & 0.0208 & $\mathbf{-0.00000000}$ \\
+250 & 24000 & 0.0104 & $\mathbf{-0.00000000}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The prime sum oscillates at frequencies up to $\log N \approx 5$; $\mathrm{d}t = 0.042$ gives
+$\sim 30$ points per period.
+
+\paragraph{Basis size must scale with the window.} Holding $M$ fixed while widening $a$ drives
+$\lmin$ negative at the \emph{true} parameters, which looks like a violation of Weil positivity
+and is not.
+
+\section{What this does and does not establish}
+
+Each positive result above is finite in $a$, finite in $M$, and restricted to one test-function
+family. Weil's criterion quantifies over all $a > 0$ and all admissible test functions; no finite
+computation addresses it. The resolution limit of \S4.3 shows the finite-window picture degrades
+in the direction one would need: at larger $N$ the true weights become infeasible in a fixed
+basis, so verifying positivity at larger $a$ requires $M$ growing as $\Omega(N\log N)$ merely to
+keep the correct answer representable.
+
+Nor is there any computational consequence. The multi-window SDP costs $O(N^3 \log^3 N)$ against a
+sieve's near-linear cost. The explicit formula is an exact two-way identity, so neither side is
+cheaper to read than the other.
+
+Sections~2 and~3 reproduce and extend the Connes--Consani--Moscovici semilocal Weil program; the
+$GL_1$ statistics (GUE level repulsion, pair correlation, the explicit formula) reproduce
+Montgomery, Odlyzko, and Riemann--von Mangoldt. The contributions claimed here are narrow:
+Observation~\ref{obs:projected} and its Rankin--Selberg control, the weight-$12$/weight-$24$
+dichotomy with Observation~\ref{obs:nowindow}, the linear-versus-moment contrast of \S3.3, and the
+explicit refutation in \S4.2. We have not found these in the literature, but absence of a found
+reference is weak evidence; readers should search \emph{indefinite Archimedean}, \emph{Weil
+positivity higher weight}, and \emph{Satake parameter recovery} before assuming priority.
+
+\section*{Open directions}
+
+\begin{itemize}[leftmargin=1.4em]
+\item The converse of Observation~\ref{obs:projected} --- that
+  $\lmin(\Porth^\top\Qinf\Porth) < 0$ \emph{implies} uniqueness --- is open and bounded.
+\item Exactness of the order-$1$ moment relaxation on the Chebyshev--Hecke variety at weight $12$
+  is a finite-dimensional question with existing Lasserre theory.
+\item Theorem~\ref{thm:dual} becomes unconditional in $N$ if one can construct bandlimited
+  sum-of-squares majorants with $\Phi > 1$ on every composite $\le N$ --- a Beurling--Selberg
+  extremal problem.
+\end{itemize}
+
+None of these touches the Riemann Hypothesis.
+
+\begin{thebibliography}{9}
+\bibitem{weil} A. Weil, \emph{Sur les ``formules explicites'' de la th\'eorie des nombres premiers}, Comm. S\'em. Math. Univ. Lund (1952), 252--265.
+\bibitem{montgomery} H. L. Montgomery, \emph{The pair correlation of zeros of the zeta function}, Proc. Sympos. Pure Math. 24 (1973), 181--193.
+\bibitem{odlyzko} A. M. Odlyzko, \emph{On the distribution of spacings between zeros of the zeta function}, Math. Comp. 48 (1987), 273--308.
+\bibitem{bombieri} E. Bombieri, \emph{Remarks on Weil's quadratic functional in the theory of prime numbers I}, Rend. Lincei Mat. Appl. 11 (2000), 183--233.
+\bibitem{connes99} A. Connes, \emph{Trace formula in noncommutative geometry and the zeros of the Riemann zeta function}, Selecta Math. 5 (1999), 29--106.
+\bibitem{cc21} A. Connes and C. Consani, \emph{Weil positivity and trace formula, the archimedean place}, Selecta Math. 27 (2021), Paper No. 77.
+\bibitem{cm22} A. Connes and H. Moscovici, \emph{The UV prolate spectrum matches the zeros of zeta}, Proc. Natl. Acad. Sci. USA 119 (2022), e2123174119.
+\bibitem{cvs25} A. Connes and W. D. van Suijlekom, \emph{Quadratic forms, real zeros and echoes of the spectral action}, preprint (2025).
+\bibitem{chirre} A. Chirre, V. Pereira J\'unior and D. de Laat, \emph{Primes in arithmetic progressions and semidefinite programming}, Math. Comp. 90 (2021), 2235--2246.
+\bibitem{rs94} M. Rubinstein and P. Sarnak, \emph{Chebyshev's bias}, Experiment. Math. 3 (1994), 173--197.
+\end{thebibliography}
+
+\end{document}
